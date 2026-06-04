@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 星图 · 智能工具导航</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810;
+  --surface: #0d1220;
+  --surface2: #111827;
+  --border: rgba(99,179,237,0.12);
+  --accent: #63b3ed;
+  --accent2: #f6ad55;
+  --accent3: #68d391;
+  --accent4: #fc8181;
+  --accent5: #b794f4;
+  --text: #e2e8f0;
+  --muted: #718096;
+  --glow: rgba(99,179,237,0.2);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family:'Noto Serif SC',serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── 星空 ── */
+.starfield { position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 20% 20%,rgba(99,179,237,.07) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 80%,rgba(183,148,244,.07) 0%,transparent 50%),
+    radial-gradient(ellipse at 50% 50%,rgba(104,211,145,.03) 0%,transparent 70%);
+}
+.star {
+  position:absolute;background:white;border-radius:50%;
+  animation:twinkle var(--d,3s) ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from{opacity:var(--lo,.2);transform:scale(1);}
+  to  {opacity:var(--hi,.8);transform:scale(1.4);}
+}
+
+/* ── 导航 ── */
+nav {
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 48px;
+  background:rgba(5,8,16,.9);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.logo {
+  font-size:1.25rem;font-weight:900;letter-spacing:.05em;
+  background:linear-gradient(135deg,var(--accent),var(--accent5));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.nav-links { display:flex;gap:28px; }
+.nav-links a {
+  color:var(--muted);text-decoration:none;font-size:.82rem;
+  letter-spacing:.08em;transition:color .2s;
+}
+.nav-links a:hover { color:var(--accent); }
+.nav-links a.active { color:var(--accent); }
+.search-wrap { position:relative;width:240px; }
+.search-wrap input {
+  width:100%;padding:8px 16px 8px 34px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:20px;color:var(--text);font-size:.82rem;
+  outline:none;transition:all .3s;font-family:inherit;
+}
+.search-wrap input:focus { border-color:var(--accent);box-shadow:0 0 0 3px var(--glow); }
+.search-icon { position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted); }
+
+/* ── 英雄区 ── */
+.hero {
+  position:relative;z-index:1;
+  text-align:center;padding:90px 24px 50px;
+}
+.hero-label {
+  display:inline-block;margin-bottom:18px;
+  padding:4px 16px;border-radius:20px;
+  background:rgba(99,179,237,.1);border:1px solid rgba(99,179,237,.3);
+  font-size:.72rem;letter-spacing:.15em;color:var(--accent);
+  font-family:'JetBrains Mono',monospace;
+}
+.hero h1 {
+  font-size:clamp(2.4rem,6vw,4.2rem);font-weight:900;line-height:1.1;margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,var(--accent) 50%,var(--accent5) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:fadeUp .8s ease both;
+}
+.hero p {
+  font-size:1rem;color:var(--muted);max-width:500px;margin:0 auto 36px;
+  line-height:1.8;animation:fadeUp .8s .15s ease both;
+}
+.hero-stats {
+  display:flex;gap:40px;justify-content:center;
+  animation:fadeUp .8s .3s ease both;
+}
+.stat { text-align:center; }
+.stat-num {
+  display:block;font-size:1.7rem;font-weight:900;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-label { font-size:.72rem;color:var(--muted);letter-spacing:.1em; }
+@keyframes fadeUp {
+  from{opacity:0;transform:translateY(24px);}
+  to  {opacity:1;transform:translateY(0);}
+}
+
+/* ── Tab 切换 ── */
+.tabs {
+  position:relative;z-index:1;
+  display:flex;gap:4px;
+  max-width:400px;margin:0 auto 48px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:4px;
+}
+.tab-btn {
+  flex:1;padding:9px 0;border:none;background:transparent;
+  color:var(--muted);font-size:.82rem;cursor:pointer;
+  border-radius:9px;transition:all .25s;
+  font-family:'Noto Serif SC',serif;letter-spacing:.06em;
+}
+.tab-btn.active {
+  background:rgba(99,179,237,.15);color:var(--accent);
+  box-shadow:0 0 0 1px rgba(99,179,237,.3);
+}
+
+/* ══════════════════════════════
+   排行榜
+══════════════════════════════ */
+#rankView {
+  position:relative;z-index:1;
+  max-width:900px;margin:0 auto;padding:0 24px 80px;
+}
+.rank-header {
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;
+}
+.rank-title {
+  font-size:.68rem;letter-spacing:.2em;color:var(--muted);
+  font-family:'JetBrains Mono',monospace;
+  display:flex;align-items:center;gap:10px;
+}
+.rank-title::before { content:'';display:block;width:28px;height:1px;background:var(--muted); }
+.rank-period {
+  display:flex;gap:8px;
+}
+.period-btn {
+  padding:5px 14px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:.72rem;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;transition:all .2s;
+}
+.period-btn.active { background:rgba(99,179,237,.12);border-color:var(--accent);color:var(--accent); }
+
+.rank-list { display:flex;flex-direction:column;gap:10px; }
+
+.rank-item {
+  display:flex;align-items:center;gap:16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:16px 20px;
+  cursor:pointer;text-decoration:none;color:inherit;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.rank-item::before {
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:3px;background:var(--rank-color,var(--accent));
+  opacity:.6;transition:opacity .2s;
+}
+.rank-item:hover { transform:translateX(4px);border-color:var(--rank-color,var(--accent)); }
+.rank-item:hover::before { opacity:1; }
+
+.rank-num {
+  font-family:'JetBrains Mono',monospace;font-size:1.1rem;
+  font-weight:700;min-width:32px;text-align:center;
+  color:var(--rank-color,var(--muted));
+}
+.rank-num.gold   { color:#f6d860;text-shadow:0 0 12px rgba(246,216,96,.5); }
+.rank-num.silver { color:#c0c8d8;text-shadow:0 0 12px rgba(192,200,216,.4); }
+.rank-num.bronze { color:#cd7c4a;text-shadow:0 0 12px rgba(205,124,74,.4); }
+
+.rank-icon {
+  width:44px;height:44px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;flex-shrink:0;
+  background:var(--card-icon-bg,rgba(99,179,237,.1));
+}
+.rank-info { flex:1;min-width:0; }
+.rank-name { font-size:.95rem;font-weight:700;margin-bottom:3px; }
+.rank-maker { font-size:.72rem;color:var(--muted); }
+.rank-tags { display:flex;gap:6px;margin-top:6px;flex-wrap:wrap; }
+.rank-tag {
+  padding:2px 8px;border-radius:6px;
+  font-size:.62rem;font-family:'JetBrains Mono',monospace;
+  background:rgba(255,255,255,.05);color:var(--muted);
+}
+
+.rank-score-col { text-align:right;flex-shrink:0; }
+.rank-score {
+  font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:700;
+  color:var(--rank-color,var(--accent));
+  display:flex;align-items:center;gap:4px;justify-content:flex-end;
+}
+.rank-score-label { font-size:.65rem;color:var(--muted);margin-top:2px; }
+
+.rank-bar-wrap {
+  width:80px;height:4px;background:rgba(255,255,255,.06);
+  border-radius:2px;margin-top:6px;margin-left:auto;
+}
+.rank-bar {
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--rank-color,var(--accent)),transparent);
+  transition:width .8s ease;
+}
+
+.trend {
+  font-size:.7rem;font-family:'JetBrains Mono',monospace;
+  padding:2px 7px;border-radius:6px;
+}
+.trend.up   { color:var(--accent3);background:rgba(104,211,145,.1); }
+.trend.down { color:var(--accent4);background:rgba(252,129,129,.1); }
+.trend.same { color:var(--muted);background:rgba(255,255,255,.05); }
+
+/* ══════════════════════════════
+   工具卡片网格
+══════════════════════════════ */
+#toolView {
+  position:relative;z-index:1;
+  max-width:1200px;margin:0 auto;padding:0 24px 80px;
+}
+.categories {
+  display:flex;flex-wrap:wrap;gap:9px;
+  justify-content:center;margin-bottom:32px;
+}
+.cat-btn {
+  padding:7px 18px;border-radius:20px;cursor:pointer;
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);font-size:.8rem;letter-spacing:.05em;
+  transition:all .22s;font-family:'Noto Serif SC',serif;
+}
+.cat-btn:hover,.cat-btn.active {
+  background:rgba(99,179,237,.12);border-color:var(--accent);color:var(--accent);
+}
+.section-title {
+  font-size:.68rem;letter-spacing:.2em;color:var(--muted);margin-bottom:18px;
+  font-family:'JetBrains Mono',monospace;
+  display:flex;align-items:center;gap:10px;
+}
+.section-title::before { content:'';display:block;width:28px;height:1px;background:var(--muted); }
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  gap:14px;
+}
+.card {
+  position:relative;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:22px;
+  cursor:pointer;transition:all .28s ease;
+  animation:fadeUp .5s ease both;
+  text-decoration:none;display:block;color:inherit;
+}
+.card::before {
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--cc,rgba(99,179,237,.05)) 0%,transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.card:hover { transform:translateY(-4px);border-color:var(--ca,var(--accent));
+  box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 0 1px var(--ca,var(--accent)); }
+.card:hover::before { opacity:1; }
+.card.hidden { display:none; }
+
+.card-head { display:flex;align-items:flex-start;gap:13px;margin-bottom:13px; }
+.card-icon {
+  width:46px;height:46px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;flex-shrink:0;
+  background:var(--cib,rgba(99,179,237,.1));
+}
+.card-meta { flex:1; }
+.card-name { font-size:.95rem;font-weight:700;margin-bottom:2px; }
+.card-maker { font-size:.72rem;color:var(--muted); }
+.card-desc { font-size:.8rem;color:var(--muted);line-height:1.7;margin-bottom:14px; }
+.card-footer { display:flex;align-items:center;justify-content:space-between; }
+.tags { display:flex;gap:5px;flex-wrap:wrap; }
+.tag {
+  padding:2px 9px;border-radius:7px;
+  font-size:.65rem;letter-spacing:.05em;
+  background:rgba(255,255,255,.05);color:var(--muted);
+  font-family:'JetBrains Mono',monospace;
+}
+.hot-badge {
+  font-size:.65rem;padding:2px 9px;border-radius:7px;
+  background:rgba(246,173,85,.15);color:var(--accent2);
+  border:1px solid rgba(246,173,85,.3);letter-spacing:.05em;
+  font-family:'JetBrains Mono',monospace;
+}
+.new-badge {
+  font-size:.65rem;padding:2px 9px;border-radius:7px;
+  background:rgba(104,211,145,.15);color:var(--accent3);
+  border:1px solid rgba(104,211,145,.3);letter-spacing:.05em;
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* ── 底部 ── */
+footer {
+  position:relative;z-index:1;
+  text-align:center;padding:28px;
+  border-top:1px solid var(--border);
+  color:var(--muted);font-size:.75rem;letter-spacing:.08em;
+}
+
+/* ── 响应式 ── */
+@media(max-width:768px){
+  nav{padding:14px 18px;}
+  .nav-links{display:none;}
+  .search-wrap{width:160px;}
+  .hero{padding:60px 18px 36px;}
+  .hero-stats{gap:20px;}
+  .grid{grid-template-columns:1fr;}
+  .rank-item{flex-wrap:wrap;}
+  .rank-bar-wrap{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="starfield" id="starfield"></div>
+
+<!-- 导航 -->
+<nav>
+  <div class="logo">✦ AI 星图</div>
+  <div class="nav-links">
+    <a href="#" class="active" onclick="showView('tool',this)">工具库</a>
+    <a href="#" onclick="showView('rank',this)">热度榜</a>
+    <a href="https://github.com" target="_blank">提交工具</a>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="searchInput" placeholder="搜索工具…" oninput="filterCards()">
+  </div>
+</nav>
+
+<!-- 英雄区 -->
+<div class="hero">
+  <div class="hero-label">CURATED AI TOOLS · 2025</div>
+  <h1>发现最好用的<br>AI 工具</h1>
+  <p>精选全球顶级 AI 工具，一站直达。不再迷失在信息洪流里。</p>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-num">20+</span><span class="stat-label">精选工具</span></div>
+    <div class="stat"><span class="stat-num">8</span><span class="stat-label">工具分类</span></div>
+    <div class="stat"><span class="stat-num">每周</span><span class="stat-label">持续更新</span></div>
+  </div>
+</div>
+
+<!-- Tab 切换 -->
+<div style="position:relative;z-index:1;display:flex;justify-content:center;margin-bottom:40px;">
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-tool" onclick="showView('tool',null)">🗂 工具库</button>
+    <button class="tab-btn"        id="tab-rank" onclick="showView('rank',null)">🏆 热度榜</button>
+  </div>
+</div>
+
+<!-- ══ 排行榜视图 ══ -->
+<div id="rankView" style="display:none;">
+  <div class="rank-header">
+    <div class="rank-title">AI 工具热度排行</div>
+    <div class="rank-period">
+      <button class="period-btn active" onclick="setPeriod('week',this)">本周</button>
+      <button class="period-btn" onclick="setPeriod('month',this)">本月</button>
+      <button class="period-btn" onclick="setPeriod('all',this)">总榜</button>
+    </div>
+  </div>
+  <div class="rank-list" id="rankList"></div>
+</div>
+
+<!-- ══ 工具库视图 ══ -->
+<div id="toolView">
+  <div class="categories">
+    <button class="cat-btn active" onclick="filterByCategory('all',this)">全部</button>
+    <button class="cat-btn" onclick="filterByCategory('chat',this)">💬 对话助手</button>
+    <button class="cat-btn" onclick="filterByCategory('image',this)">🎨 图像生成</button>
+    <button class="cat-btn" onclick="filterByCategory('video',this)">🎬 视频生成</button>
+    <button class="cat-btn" onclick="filterByCategory('code',this)">💻 编程开发</button>
+    <button class="cat-btn" onclick="filterByCategory('write',this)">✍️ 写作文案</button>
+    <button class="cat-btn" onclick="filterByCategory('music',this)">🎵 音频音乐</button>
+    <button class="cat-btn" onclick="filterByCategory('search',this)">🔍 AI 搜索</button>
+    <button class="cat-btn" onclick="filterByCategory('agent',this)">🤖 智能体</button>
+  </div>
+  <div class="section-title">精选工具列表</div>
+  <div class="grid" id="cardGrid">
+
+    <a href="https://claude.ai" target="_blank" class="card" data-cat="chat" data-name="claude claude.ai 对话助手" style="--ca:#63b3ed;--cc:rgba(99,179,237,.08);--cib:rgba(99,179,237,.15);">
+      <div class="card-head"><div class="card-icon">🧠</div><div class="card-meta"><div class="card-name">Claude</div><div class="card-maker">Anthropic</div></div></div>
+      <div class="card-desc">强大的对话 AI，擅长深度分析、代码、写作与复杂推理。目前最聪明的助手之一。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">对话</span><span class="tag">分析</span><span class="tag">编程</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://chatgpt.com" target="_blank" class="card" data-cat="chat" data-name="chatgpt openai gpt" style="--ca:#68d391;--cc:rgba(104,211,145,.06);--cib:rgba(104,211,145,.12);">
+      <div class="card-head"><div class="card-icon">💬</div><div class="card-meta"><div class="card-name">ChatGPT</div><div class="card-maker">OpenAI</div></div></div>
+      <div class="card-desc">全球用户最多的 AI 对话工具，GPT-4o 支持多模态，可处理图文语音等各类任务。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">对话</span><span class="tag">多模态</span><span class="tag">插件</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://gemini.google.com" target="_blank" class="card" data-cat="chat" data-name="gemini google bard" style="--ca:#f6ad55;--cc:rgba(246,173,85,.06);--cib:rgba(246,173,85,.12);">
+      <div class="card-head"><div class="card-icon">✨</div><div class="card-meta"><div class="card-name">Gemini</div><div class="card-maker">Google</div></div></div>
+      <div class="card-desc">Google 出品的多模态 AI，深度集成 Google 生态，支持超长上下文与实时搜索。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">对话</span><span class="tag">搜索</span><span class="tag">Google</span></div><span class="new-badge">✦ 新版</span></div>
+    </a>
+
+    <a href="https://grok.com" target="_blank" class="card" data-cat="chat" data-name="grok xai x" style="--ca:#fc8181;--cc:rgba(252,129,129,.06);--cib:rgba(252,129,129,.12);">
+      <div class="card-head"><div class="card-icon">⚡</div><div class="card-meta"><div class="card-name">Grok</div><div class="card-maker">xAI</div></div></div>
+      <div class="card-desc">马斯克旗下 xAI 出品，接入 X 实时信息流，风格直接，推理能力强悍。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">对话</span><span class="tag">实时</span><span class="tag">推理</span></div><span class="new-badge">✦ 新版</span></div>
+    </a>
+
+    <a href="https://midjourney.com" target="_blank" class="card" data-cat="image" data-name="midjourney 图像 绘图" style="--ca:#b794f4;--cc:rgba(183,148,244,.06);--cib:rgba(183,148,244,.12);">
+      <div class="card-head"><div class="card-icon">🎨</div><div class="card-meta"><div class="card-name">Midjourney</div><div class="card-maker">Midjourney Inc.</div></div></div>
+      <div class="card-desc">顶级 AI 绘画工具，艺术风格极为出众，商业设计与创意插图首选，已支持网页版。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">图像</span><span class="tag">艺术</span><span class="tag">设计</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://chatgpt.com" target="_blank" class="card" data-cat="image" data-name="dall-e dalle openai 图像" style="--ca:#68d391;--cc:rgba(104,211,145,.05);--cib:rgba(104,211,145,.1);">
+      <div class="card-head"><div class="card-icon">🖼️</div><div class="card-meta"><div class="card-name">DALL·E 3</div><div class="card-maker">OpenAI</div></div></div>
+      <div class="card-desc">内置于 ChatGPT，精准文字描述转图像，理解力极强。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">图像</span><span class="tag">文生图</span></div></div>
+    </a>
+
+    <a href="https://stability.ai" target="_blank" class="card" data-cat="image" data-name="stable diffusion 开源 图像" style="--ca:#f6ad55;--cc:rgba(246,173,85,.05);--cib:rgba(246,173,85,.1);">
+      <div class="card-head"><div class="card-icon">🌀</div><div class="card-meta"><div class="card-name">Stable Diffusion</div><div class="card-maker">Stability AI</div></div></div>
+      <div class="card-desc">最著名的开源图像生成模型，可本地部署，拥有庞大社区与模型生态。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">图像</span><span class="tag">开源</span><span class="tag">本地</span></div></div>
+    </a>
+
+    <a href="https://sora.com" target="_blank" class="card" data-cat="video" data-name="sora openai 视频" style="--ca:#63b3ed;--cc:rgba(99,179,237,.06);--cib:rgba(99,179,237,.12);">
+      <div class="card-head"><div class="card-icon">🎬</div><div class="card-meta"><div class="card-name">Sora</div><div class="card-maker">OpenAI</div></div></div>
+      <div class="card-desc">OpenAI 出品，从文字描述直接生成高质量短视频，震撼业界。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">视频</span><span class="tag">文生视频</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://runwayml.com" target="_blank" class="card" data-cat="video" data-name="runway 视频 gen3" style="--ca:#b794f4;--cc:rgba(183,148,244,.06);--cib:rgba(183,148,244,.12);">
+      <div class="card-head"><div class="card-icon">🎥</div><div class="card-meta"><div class="card-name">Runway</div><div class="card-maker">Runway AI</div></div></div>
+      <div class="card-desc">专业级 AI 视频平台，Gen-3 Alpha 支持文生视频与图生视频，广受影视创作者青睐。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">视频</span><span class="tag">专业</span><span class="tag">创作</span></div></div>
+    </a>
+
+    <a href="https://klingai.com" target="_blank" class="card" data-cat="video" data-name="kling 可灵 快手 视频" style="--ca:#fc8181;--cc:rgba(252,129,129,.06);--cib:rgba(252,129,129,.12);">
+      <div class="card-head"><div class="card-icon">🌊</div><div class="card-meta"><div class="card-name">可灵 Kling</div><div class="card-maker">快手</div></div></div>
+      <div class="card-desc">国产顶级 AI 视频生成，运动效果逼真，支持 2 分钟长视频，国内可直接使用。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">视频</span><span class="tag">国产</span><span class="tag">长视频</span></div><span class="new-badge">✦ 推荐</span></div>
+    </a>
+
+    <a href="https://cursor.sh" target="_blank" class="card" data-cat="code" data-name="cursor 编程 代码 ide" style="--ca:#68d391;--cc:rgba(104,211,145,.06);--cib:rgba(104,211,145,.12);">
+      <div class="card-head"><div class="card-icon">💻</div><div class="card-meta"><div class="card-name">Cursor</div><div class="card-maker">Anysphere</div></div></div>
+      <div class="card-desc">AI 原生代码编辑器，深度集成 Claude/GPT，支持整个代码库上下文对话，开发者必备。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">编程</span><span class="tag">IDE</span><span class="tag">代码补全</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://github.com/features/copilot" target="_blank" class="card" data-cat="code" data-name="github copilot 编程" style="--ca:#f6ad55;--cc:rgba(246,173,85,.05);--cib:rgba(246,173,85,.1);">
+      <div class="card-head"><div class="card-icon">🐙</div><div class="card-meta"><div class="card-name">GitHub Copilot</div><div class="card-maker">Microsoft / GitHub</div></div></div>
+      <div class="card-desc">老牌 AI 编程助手，无缝融入 VS Code，实时代码补全，支持数十种编程语言。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">编程</span><span class="tag">补全</span><span class="tag">VSCode</span></div></div>
+    </a>
+
+    <a href="https://notion.so" target="_blank" class="card" data-cat="write" data-name="notion 写作 笔记 文档" style="--ca:#e2e8f0;--cc:rgba(226,232,240,.03);--cib:rgba(226,232,240,.07);">
+      <div class="card-head"><div class="card-icon">📝</div><div class="card-meta"><div class="card-name">Notion AI</div><div class="card-maker">Notion Labs</div></div></div>
+      <div class="card-desc">集笔记、项目管理、AI 写作于一体，AI 功能可直接在文档内辅助创作与总结。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">写作</span><span class="tag">笔记</span><span class="tag">协作</span></div></div>
+    </a>
+
+    <a href="https://jasper.ai" target="_blank" class="card" data-cat="write" data-name="jasper 营销文案 写作" style="--ca:#b794f4;--cc:rgba(183,148,244,.05);--cib:rgba(183,148,244,.1);">
+      <div class="card-head"><div class="card-icon">✍️</div><div class="card-meta"><div class="card-name">Jasper</div><div class="card-maker">Jasper AI</div></div></div>
+      <div class="card-desc">专为营销人设计的 AI 写作工具，支持博客、广告文案等多种格式，内置品牌语气管理。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">文案</span><span class="tag">营销</span><span class="tag">SEO</span></div></div>
+    </a>
+
+    <a href="https://suno.com" target="_blank" class="card" data-cat="music" data-name="suno 音乐 作曲" style="--ca:#fc8181;--cc:rgba(252,129,129,.06);--cib:rgba(252,129,129,.12);">
+      <div class="card-head"><div class="card-icon">🎵</div><div class="card-meta"><div class="card-name">Suno</div><div class="card-maker">Suno AI</div></div></div>
+      <div class="card-desc">输入一句话即可生成完整歌曲（含人声和编曲），免费版每天可生成多首。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">音乐</span><span class="tag">作曲</span><span class="tag">人声</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://udio.com" target="_blank" class="card" data-cat="music" data-name="udio 音乐" style="--ca:#63b3ed;--cc:rgba(99,179,237,.05);--cib:rgba(99,179,237,.1);">
+      <div class="card-head"><div class="card-icon">🎸</div><div class="card-meta"><div class="card-name">Udio</div><div class="card-maker">Udio AI</div></div></div>
+      <div class="card-desc">Suno 的强力竞争对手，音乐风格多样，细节精致，支持歌词自定义与片段延伸。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">音乐</span><span class="tag">作曲</span><span class="tag">歌词</span></div><span class="new-badge">✦ 新版</span></div>
+    </a>
+
+    <a href="https://perplexity.ai" target="_blank" class="card" data-cat="search" data-name="perplexity 搜索" style="--ca:#68d391;--cc:rgba(104,211,145,.06);--cib:rgba(104,211,145,.12);">
+      <div class="card-head"><div class="card-icon">🔍</div><div class="card-meta"><div class="card-name">Perplexity</div><div class="card-maker">Perplexity AI</div></div></div>
+      <div class="card-desc">新一代 AI 搜索引擎，直接给出有来源引用的答案，告别传统搜索的广告与无效链接。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">搜索</span><span class="tag">问答</span><span class="tag">引用</span></div><span class="hot-badge">🔥 热门</span></div>
+    </a>
+
+    <a href="https://you.com" target="_blank" class="card" data-cat="search" data-name="you.com 搜索" style="--ca:#b794f4;--cc:rgba(183,148,244,.05);--cib:rgba(183,148,244,.1);">
+      <div class="card-head"><div class="card-icon">🌐</div><div class="card-meta"><div class="card-name">You.com</div><div class="card-maker">You.com Inc.</div></div></div>
+      <div class="card-desc">AI 驱动搜索引擎，整合多种 AI 模型与实时网页内容，无广告个性化搜索体验。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">搜索</span><span class="tag">多模型</span></div></div>
+    </a>
+
+    <a href="https://agpt.co" target="_blank" class="card" data-cat="agent" data-name="autogpt agent 自动化" style="--ca:#f6ad55;--cc:rgba(246,173,85,.06);--cib:rgba(246,173,85,.12);">
+      <div class="card-head"><div class="card-icon">🤖</div><div class="card-meta"><div class="card-name">AutoGPT</div><div class="card-maker">Significant Gravitas</div></div></div>
+      <div class="card-desc">开创 AI Agent 概念的先驱项目，可自主规划并执行多步骤任务，无需人工逐步干预。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">Agent</span><span class="tag">自动化</span><span class="tag">开源</span></div></div>
+    </a>
+
+    <a href="https://dify.ai" target="_blank" class="card" data-cat="agent" data-name="dify 工作流 agent 国产" style="--ca:#63b3ed;--cc:rgba(99,179,237,.06);--cib:rgba(99,179,237,.12);">
+      <div class="card-head"><div class="card-icon">⚙️</div><div class="card-meta"><div class="card-name">Dify</div><div class="card-maker">LangGenius</div></div></div>
+      <div class="card-desc">国产开源 LLM 应用开发平台，可视化拖拽搭建 AI 工作流，支持 RAG 知识库，部署便捷。</div>
+      <div class="card-footer"><div class="tags"><span class="tag">工作流</span><span class="tag">开源</span><span class="tag">国产</span></div><span class="new-badge">✦ 推荐</span></div>
+    </a>
+
+  </div>
+</div>
+
+<footer>✦ AI 星图 · 发现最好用的 AI 工具 · 持续更新中</footer>
+
+<script>
+// ── 星空 ──
+const sf = document.getElementById('starfield');
+for(let i=0;i<130;i++){
+  const s=document.createElement('div');s.className='star';
+  const sz=Math.random()*2+.5;
+  s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;--d:${2+Math.random()*4}s;--lo:${.1+Math.random()*.2};--hi:${.5+Math.random()*.5};animation-delay:${Math.random()*5}s;`;
+  sf.appendChild(s);
+}
+
+// ── 卡片入场 ──
+document.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=`${i*.04}s`);
+
+// ── 排行榜数据 ──
+const rankData = {
+  week: [
+    {name:'ChatGPT',    maker:'OpenAI',       icon:'💬', score:9820, trend:'+2', trendType:'up',   color:'#68d391', tags:['对话','多模态'],    url:'https://chatgpt.com',         cib:'rgba(104,211,145,.12)'},
+    {name:'Claude',     maker:'Anthropic',    icon:'🧠', score:9341, trend:'+5', trendType:'up',   color:'#63b3ed', tags:['对话','分析'],      url:'https://claude.ai',           cib:'rgba(99,179,237,.12)'},
+    {name:'Midjourney', maker:'Midjourney',   icon:'🎨', score:8756, trend:'—',  trendType:'same', color:'#b794f4', tags:['图像','艺术'],      url:'https://midjourney.com',      cib:'rgba(183,148,244,.12)'},
+    {name:'Cursor',     maker:'Anysphere',    icon:'💻', score:8102, trend:'+8', trendType:'up',   color:'#68d391', tags:['编程','IDE'],       url:'https://cursor.sh',           cib:'rgba(104,211,145,.12)'},
+    {name:'Suno',       maker:'Suno AI',      icon:'🎵', score:7634, trend:'+3', trendType:'up',   color:'#fc8181', tags:['音乐','作曲'],      url:'https://suno.com',            cib:'rgba(252,129,129,.12)'},
+    {name:'Perplexity', maker:'Perplexity AI',icon:'🔍', score:7210, trend:'-1', trendType:'down', color:'#68d391', tags:['搜索','问答'],      url:'https://perplexity.ai',       cib:'rgba(104,211,145,.12)'},
+    {name:'Sora',       maker:'OpenAI',       icon:'🎬', score:6988, trend:'+4', trendType:'up',   color:'#63b3ed', tags:['视频'],             url:'https://sora.com',            cib:'rgba(99,179,237,.12)'},
+    {name:'Gemini',     maker:'Google',       icon:'✨', score:6540, trend:'-2', trendType:'down', color:'#f6ad55', tags:['对话','搜索'],      url:'https://gemini.google.com',   cib:'rgba(246,173,85,.12)'},
+    {name:'可灵 Kling', maker:'快手',         icon:'🌊', score:6102, trend:'+6', trendType:'up',   color:'#fc8181', tags:['视频','国产'],      url:'https://klingai.com',         cib:'rgba(252,129,129,.12)'},
+    {name:'Grok',       maker:'xAI',          icon:'⚡', score:5873, trend:'+1', trendType:'up',   color:'#fc8181', tags:['对话','推理'],      url:'https://grok.com',            cib:'rgba(252,129,129,.12)'},
+  ],
+  month: [
+    {name:'ChatGPT',    maker:'OpenAI',       icon:'💬', score:41200,trend:'+1', trendType:'up',   color:'#68d391', tags:['对话','多模态'],    url:'https://chatgpt.com',         cib:'rgba(104,211,145,.12)'},
+    {name:'Midjourney', maker:'Midjourney',   icon:'🎨', score:38900,trend:'-1', trendType:'down', color:'#b794f4', tags:['图像','艺术'],      url:'https://midjourney.com',      cib:'rgba(183,148,244,.12)'},
+    {name:'Claude',     maker:'Anthropic',    icon:'🧠', score:37600,trend:'+3', trendType:'up',   color:'#63b3ed', tags:['对话','分析'],      url:'https://claude.ai',           cib:'rgba(99,179,237,.12)'},
+    {name:'Cursor',     maker:'Anysphere',    icon:'💻', score:34100,trend:'+5', trendType:'up',   color:'#68d391', tags:['编程','IDE'],       url:'https://cursor.sh',           cib:'rgba(104,211,145,.12)'},
+    {name:'Perplexity', maker:'Perplexity AI',icon:'🔍', score:29800,trend:'—',  trendType:'same', color:'#68d391', tags:['搜索','问答'],      url:'https://perplexity.ai',       cib:'rgba(104,211,145,.12)'},
+    {name:'Suno',       maker:'Suno AI',      icon:'🎵', score:27300,trend:'+2', trendType:'up',   color:'#fc8181', tags:['音乐','作曲'],      url:'https://suno.com',            cib:'rgba(252,129,129,.12)'},
+    {name:'Sora',       maker:'OpenAI',       icon:'🎬', score:25100,trend:'+7', trendType:'up',   color:'#63b3ed', tags:['视频'],             url:'https://sora.com',            cib:'rgba(99,179,237,.12)'},
+    {name:'Gemini',     maker:'Google',       icon:'✨', score:23400,trend:'-2', trendType:'down', color:'#f6ad55', tags:['对话','搜索'],      url:'https://gemini.google.com',   cib:'rgba(246,173,85,.12)'},
+    {name:'Grok',       maker:'xAI',          icon:'⚡', score:21800,trend:'—',  trendType:'same', color:'#fc8181', tags:['对话','推理'],      url:'https://grok.com',            cib:'rgba(252,129,129,.12)'},
+    {name:'Runway',     maker:'Runway AI',    icon:'🎥', score:19200,trend:'+1', trendType:'up',   color:'#b794f4', tags:['视频','专业'],      url:'https://runwayml.com',        cib:'rgba(183,148,244,.12)'},
+  ],
+  all: [
+    {name:'ChatGPT',           maker:'OpenAI',       icon:'💬', score:210000,trend:'—', trendType:'same', color:'#68d391', tags:['对话','多模态'], url:'https://chatgpt.com',       cib:'rgba(104,211,145,.12)'},
+    {name:'Midjourney',        maker:'Midjourney',   icon:'🎨', score:188000,trend:'—', trendType:'same', color:'#b794f4', tags:['图像','艺术'],   url:'https://midjourney.com',    cib:'rgba(183,148,244,.12)'},
+    {name:'Claude',            maker:'Anthropic',    icon:'🧠', score:172000,trend:'+2',trendType:'up',   color:'#63b3ed', tags:['对话','分析'],   url:'https://claude.ai',         cib:'rgba(99,179,237,.12)'},
+    {name:'Stable Diffusion',  maker:'Stability AI', icon:'🌀', score:156000,trend:'-1',trendType:'down', color:'#f6ad55', tags:['图像','开源'],   url:'https://stability.ai',      cib:'rgba(246,173,85,.12)'},
+    {name:'GitHub Copilot',    maker:'Microsoft',    icon:'🐙', score:142000,trend:'—', trendType:'same', color:'#f6ad55', tags:['编程','补全'],   url:'https://github.com/features/copilot', cib:'rgba(246,173,85,.12)'},
+    {name:'Cursor',            maker:'Anysphere',    icon:'💻', score:128000,trend:'+5',trendType:'up',   color:'#68d391', tags:['编程','IDE'],    url:'https://cursor.sh',         cib:'rgba(104,211,145,.12)'},
+    {name:'Perplexity',        maker:'Perplexity AI',icon:'🔍', score:118000,trend:'+3',trendType:'up',   color:'#68d391', tags:['搜索','问答'],   url:'https://perplexity.ai',     cib:'rgba(104,211,145,.12)'},
+    {name:'Gemini',            maker:'Google',       icon:'✨', score:109000,trend:'-1',trendType:'down', color:'#f6ad55', tags:['对话','搜索'],   url:'https://gemini.google.com', cib:'rgba(246,173,85,.12)'},
+    {name:'Suno',              maker:'Suno AI',      icon:'🎵', score:94000, trend:'+4',trendType:'up',   color:'#fc8181', tags:['音乐','作曲'],   url:'https://suno.com',          cib:'rgba(252,129,129,.12)'},
+    {name:'Notion AI',         maker:'Notion Labs',  icon:'📝', score:87000, trend:'-2',trendType:'down', color:'#e2e8f0', tags:['写作','笔记'],   url:'https://notion.so',         cib:'rgba(226,232,240,.08)'},
+  ]
+};
+
+let currentPeriod = 'week';
+
+function renderRank(period) {
+  const list = rankData[period];
+  const maxScore = list[0].score;
+  const html = list.map((item, i) => {
+    const numClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const trendHtml = `<span class="trend ${item.trendType}">${item.trendType==='up'?'↑':item.trendType==='down'?'↓':'—'} ${item.trend}</span>`;
+    const pct = Math.round(item.score/maxScore*100);
+    const scoreStr = item.score>=10000?(item.score/10000).toFixed(1)+'w':item.score.toLocaleString();
+    const tagsHtml = item.tags.map(t=>`<span class="rank-tag">${t}</span>`).join('');
+    return `
+    <a href="${item.url}" target="_blank" class="rank-item" style="--rank-color:${item.color};animation:fadeUp .4s ${i*.06}s ease both;opacity:0;">
+      <div class="rank-num ${numClass}">${i+1}</div>
+      <div class="rank-icon" style="background:${item.cib}">${item.icon}</div>
+      <div class="rank-info">
+        <div class="rank-name">${item.name}</div>
+        <div class="rank-maker">${item.maker}</div>
+        <div class="rank-tags">${tagsHtml}</div>
+      </div>
+      <div class="rank-score-col">
+        <div class="rank-score">${scoreStr} ${trendHtml}</div>
+        <div class="rank-score-label">热度指数</div>
+        <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%"></div></div>
+      </div>
+    </a>`;
+  }).join('');
+  document.getElementById('rankList').innerHTML = html;
+}
+
+function setPeriod(p, btn) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRank(p);
+}
+
+// ── Tab 切换 ──
+function showView(view, navLink) {
+  const isRank = view==='rank';
+  document.getElementById('rankView').style.display = isRank?'block':'none';
+  document.getElementById('toolView').style.display = isRank?'none':'block';
+  document.getElementById('tab-rank').classList.toggle('active', isRank);
+  document.getElementById('tab-tool').classList.toggle('active', !isRank);
+  if(navLink){
+    document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+    navLink.classList.add('active');
+  }
+  if(isRank) renderRank(currentPeriod);
+}
+
+// ── 卡片过滤 ──
+let currentCat='all', searchVal='';
+function filterByCategory(cat,btn){
+  currentCat=cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function filterCards(){
+  searchVal=document.getElementById('searchInput').value.toLowerCase();
+  applyFilters();
+}
+function applyFilters(){
+  document.querySelectorAll('.card').forEach(c=>{
+    const catOk=currentCat==='all'||c.dataset.cat===currentCat;
+    const txtOk=!searchVal||c.dataset.name.toLowerCase().includes(searchVal)||c.innerText.toLowerCase().includes(searchVal);
+    c.classList.toggle('hidden',!(catOk&&txtOk));
+  });
+}
+</script>
+</body>
+</html>
